@@ -1,0 +1,723 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>PM COS — A Product Manager Operating System</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --bg: #0a0a0f;
+    --surface: #14141f;
+    --surface-2: #1c1c2e;
+    --border: #2a2a3e;
+    --border-bright: #3a3a55;
+    --text: #f2f2f7;
+    --text-muted: #9595b3;
+    --text-dim: #5a5a72;
+    --accent: #818cf8;
+    --accent-bright: #a5b4fc;
+    --green: #34d399;
+    --blue: #60a5fa;
+    --orange: #fb923c;
+    --pink: #f472b6;
+    --yellow: #fbbf24;
+    --mono: 'JetBrains Mono', monospace;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    height: 100%;
+    overflow: hidden;
+    font-family: 'Inter', -apple-system, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* Deck container */
+  .deck {
+    position: relative;
+    width: 100vw;
+    height: 100vh;
+    overflow: hidden;
+  }
+
+  /* Slides */
+  .slide {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding: 6vh 8vw;
+    opacity: 0;
+    transform: translateX(40px);
+    transition: opacity .5s ease, transform .5s ease;
+    pointer-events: none;
+    overflow-y: auto;
+  }
+  .slide.active {
+    opacity: 1;
+    transform: translateX(0);
+    pointer-events: auto;
+  }
+  .slide.prev {
+    transform: translateX(-40px);
+  }
+
+  /* Typography */
+  h1 {
+    font-size: clamp(2.5rem, 5.5vw, 4.5rem);
+    font-weight: 800;
+    letter-spacing: -1.5px;
+    line-height: 1.05;
+    margin-bottom: 1.5rem;
+  }
+  h2 {
+    font-size: clamp(1.75rem, 3.5vw, 3rem);
+    font-weight: 700;
+    letter-spacing: -.8px;
+    line-height: 1.15;
+    margin-bottom: 1.25rem;
+  }
+  h3 {
+    font-size: clamp(1.1rem, 1.4vw, 1.35rem);
+    font-weight: 600;
+    margin-bottom: .5rem;
+  }
+  p {
+    font-size: clamp(1rem, 1.2vw, 1.2rem);
+    line-height: 1.65;
+    color: var(--text-muted);
+    max-width: 56ch;
+  }
+  .lead {
+    font-size: clamp(1.25rem, 1.8vw, 1.65rem);
+    color: var(--text-muted);
+    font-weight: 300;
+    line-height: 1.55;
+    max-width: 56ch;
+  }
+  .accent { color: var(--accent-bright); }
+  .green { color: var(--green); }
+  .blue { color: var(--blue); }
+  .pink { color: var(--pink); }
+  .orange { color: var(--orange); }
+  .yellow { color: var(--yellow); }
+  .mono { font-family: var(--mono); }
+
+  .eyebrow {
+    display: inline-block;
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 1.5rem;
+    padding: 6px 12px;
+    background: rgba(129, 140, 248, .1);
+    border: 1px solid rgba(129, 140, 248, .2);
+    border-radius: 999px;
+  }
+
+  /* Hero slide */
+  .hero {
+    text-align: left;
+    max-width: 1000px;
+    margin: 0 auto;
+    width: 100%;
+  }
+  .hero .quote {
+    font-size: clamp(1.1rem, 1.5vw, 1.4rem);
+    color: var(--text-dim);
+    font-style: italic;
+    margin-bottom: 2rem;
+    border-left: 3px solid var(--accent);
+    padding-left: 1.25rem;
+  }
+  .hero h1 .gradient {
+    background: linear-gradient(135deg, var(--accent-bright), var(--blue) 50%, var(--green));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  /* Section header */
+  .section-num {
+    font-family: var(--mono);
+    font-size: 14px;
+    color: var(--text-dim);
+    margin-bottom: 1rem;
+    letter-spacing: 1px;
+  }
+
+  /* Architecture diagram */
+  .arch {
+    display: grid;
+    gap: 1rem;
+    margin-top: 2.5rem;
+    max-width: 900px;
+  }
+  .arch-layer {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 1.4rem 1.75rem;
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    gap: 1.5rem;
+    align-items: center;
+    transition: border-color .2s, transform .2s;
+  }
+  .arch-layer:hover {
+    border-color: var(--border-bright);
+    transform: translateX(4px);
+  }
+  .arch-layer .icon {
+    width: 44px; height: 44px;
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    font-family: var(--mono);
+    font-weight: 600;
+    font-size: 18px;
+  }
+  .arch-layer.l1 .icon { background: rgba(129,140,248,.15); color: var(--accent-bright); border: 1px solid rgba(129,140,248,.3); }
+  .arch-layer.l2 .icon { background: rgba(96,165,250,.15); color: var(--blue); border: 1px solid rgba(96,165,250,.3); }
+  .arch-layer.l3 .icon { background: rgba(52,211,153,.15); color: var(--green); border: 1px solid rgba(52,211,153,.3); }
+  .arch-layer h3 { margin-bottom: 4px; color: var(--text); }
+  .arch-layer p { font-size: .95rem; margin: 0; max-width: none; }
+  .arch-layer .tag {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--text-dim);
+    letter-spacing: 1px;
+    text-transform: uppercase;
+  }
+
+  /* Layer detail slides */
+  .layer-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 3rem;
+    align-items: start;
+    margin-top: 2rem;
+  }
+  .layer-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 2rem;
+  }
+  .layer-card .layer-num {
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--accent);
+    letter-spacing: 2px;
+    margin-bottom: 1rem;
+  }
+  .layer-card h2 { font-size: 1.75rem; margin-bottom: .5rem; }
+  .layer-card .layer-sub { color: var(--text-dim); font-size: .9rem; margin-bottom: 1.5rem; font-family: var(--mono); }
+
+  .file-tree {
+    font-family: var(--mono);
+    font-size: .85rem;
+    line-height: 1.9;
+    color: var(--text-muted);
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 1.25rem 1.5rem;
+  }
+  .file-tree .dir { color: var(--accent-bright); }
+  .file-tree .comment { color: var(--text-dim); }
+
+  ul.bullets {
+    list-style: none;
+    padding: 0;
+  }
+  ul.bullets li {
+    position: relative;
+    padding-left: 1.5rem;
+    margin-bottom: .85rem;
+    color: var(--text-muted);
+    font-size: 1.05rem;
+    line-height: 1.55;
+  }
+  ul.bullets li::before {
+    content: '';
+    position: absolute;
+    left: 0; top: .65em;
+    width: 6px; height: 6px;
+    background: var(--accent);
+    border-radius: 50%;
+  }
+  ul.bullets li strong {
+    color: var(--text);
+    font-weight: 600;
+  }
+
+  /* Loop diagram */
+  .loop {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 1rem;
+    margin-top: 2.5rem;
+  }
+  .loop-step {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 1.5rem;
+    position: relative;
+  }
+  .loop-step .step-num {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--accent);
+    letter-spacing: 2px;
+    margin-bottom: .75rem;
+  }
+  .loop-step h3 {
+    font-size: 1.05rem;
+    margin-bottom: .5rem;
+  }
+  .loop-step p {
+    font-size: .9rem;
+    line-height: 1.5;
+    margin: 0;
+  }
+
+  /* Comparison */
+  .compare {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 2rem;
+    margin-top: 2rem;
+    max-width: 900px;
+  }
+  .compare-side {
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 1.75rem 2rem;
+  }
+  .compare-side.bad { background: rgba(244, 114, 182, .04); }
+  .compare-side.good { background: rgba(52, 211, 153, .04); border-color: rgba(52, 211, 153, .3); }
+  .compare-side h3 {
+    font-size: 1.15rem;
+    margin-bottom: 1rem;
+  }
+  .compare-side.bad h3 { color: var(--pink); }
+  .compare-side.good h3 { color: var(--green); }
+  .compare-side ul { list-style: none; }
+  .compare-side ul li {
+    padding: .5rem 0;
+    color: var(--text-muted);
+    font-size: .98rem;
+    border-bottom: 1px solid var(--border);
+  }
+  .compare-side ul li:last-child { border-bottom: none; }
+
+  /* Closing slide */
+  .closing {
+    text-align: center;
+    max-width: 800px;
+    margin: 0 auto;
+  }
+  .closing h1 {
+    font-size: clamp(2rem, 4.5vw, 3.5rem);
+    line-height: 1.2;
+    margin-bottom: 2rem;
+  }
+  .closing .signature {
+    margin-top: 3rem;
+    color: var(--text-dim);
+    font-size: .9rem;
+    font-family: var(--mono);
+  }
+
+  /* Navigation */
+  .nav {
+    position: fixed;
+    bottom: 24px;
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    background: rgba(20, 20, 31, .8);
+    backdrop-filter: blur(12px);
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    padding: 8px 16px;
+    z-index: 100;
+    font-size: 13px;
+    color: var(--text-muted);
+  }
+  .nav button {
+    background: none;
+    border: none;
+    color: var(--text-muted);
+    cursor: pointer;
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-size: 13px;
+    transition: background .2s, color .2s;
+  }
+  .nav button:hover {
+    background: var(--surface-2);
+    color: var(--text);
+  }
+  .nav .counter {
+    font-family: var(--mono);
+    color: var(--text);
+    min-width: 50px;
+    text-align: center;
+  }
+  .nav .dots {
+    display: flex;
+    gap: 6px;
+  }
+  .nav .dot {
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: var(--border-bright);
+    cursor: pointer;
+    transition: background .2s, transform .2s;
+  }
+  .nav .dot.active {
+    background: var(--accent);
+    transform: scale(1.3);
+  }
+
+  .hint {
+    position: fixed;
+    top: 24px;
+    right: 24px;
+    font-size: 12px;
+    color: var(--text-dim);
+    font-family: var(--mono);
+    letter-spacing: 1px;
+  }
+
+  /* Responsive */
+  @media (max-width: 800px) {
+    .layer-grid, .compare { grid-template-columns: 1fr; gap: 1.25rem; }
+    .loop { grid-template-columns: 1fr 1fr; }
+    .arch-layer { grid-template-columns: auto 1fr; }
+    .arch-layer .tag { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<div class="deck">
+
+  <!-- Slide 1: Hero -->
+  <section class="slide active" data-slide="1">
+    <div class="hero">
+      <p class="quote">"Hey, how are you being so effective as a product manager?<br/>Tell me your secret."</p>
+      <h1>I turned my IDE into a <span class="gradient">second brain.</span></h1>
+      <p class="lead">A persistent operating system for everything I do as a PM — context, workflows, and automation, all in one place.</p>
+    </div>
+  </section>
+
+  <!-- Slide 2: The problem -->
+  <section class="slide" data-slide="2">
+    <span class="eyebrow">The Problem</span>
+    <h1>Every conversation<br/>starts from <span class="pink">scratch.</span></h1>
+    <p class="lead" style="margin-top: 1.5rem">PMs context-switch between 8 tools and re-explain themselves every time. The AI forgets. The output is generic. You spend more time fixing than creating.</p>
+    <div class="compare">
+      <div class="compare-side bad">
+        <h3>Without a system</h3>
+        <ul>
+          <li>Paste context every prompt</li>
+          <li>AI doesn't know your style</li>
+          <li>Zero memory between sessions</li>
+          <li>Outputs feel generic</li>
+        </ul>
+      </div>
+      <div class="compare-side good">
+        <h3>With a system</h3>
+        <ul>
+          <li>Context loaded automatically</li>
+          <li>AI writes in your voice</li>
+          <li>Knowledge compounds over time</li>
+          <li>Outputs ground in real data</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- Slide 3: Architecture -->
+  <section class="slide" data-slide="3">
+    <span class="eyebrow">The Architecture</span>
+    <h1>Three layers.<br/>One <span class="accent">brain.</span></h1>
+    <div class="arch">
+      <div class="arch-layer l1">
+        <div class="icon">01</div>
+        <div>
+          <h3>Context — Long-term memory</h3>
+          <p>Curated knowledge the AI reads at every conversation: org structure, products, style guides, frameworks.</p>
+        </div>
+        <div class="tag">/Context</div>
+      </div>
+      <div class="arch-layer l2">
+        <div class="icon">02</div>
+        <div>
+          <h3>Work-in-Progress — Active workspace</h3>
+          <p>Live drafts, meeting notes, ticket drafts, prototypes. Promoted to Context/ when stable.</p>
+        </div>
+        <div class="tag">/Work-in-Progress</div>
+      </div>
+      <div class="arch-layer l3">
+        <div class="icon">03</div>
+        <div>
+          <h3>Skills — Automation layer</h3>
+          <p>Repeatable workflows: meeting notes, Jira tickets, feature specs, visual prompts, daily sync.</p>
+        </div>
+        <div class="tag">/.cursor/skills</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Slide 4: Layer 1 - Context -->
+  <section class="slide" data-slide="4">
+    <p class="section-num">LAYER 01 — LONG-TERM MEMORY</p>
+    <h1>Context that <span class="accent">never forgets.</span></h1>
+    <div class="layer-grid">
+      <div>
+        <p class="lead">A curated, version-controlled knowledge base. The AI reads the master index at the start of every conversation, then pulls the exact files it needs.</p>
+        <ul class="bullets" style="margin-top: 1.5rem">
+          <li><strong>Organizational</strong> — company structure, goals, OKRs</li>
+          <li><strong>Products</strong> — vision, specs, metrics, glossary</li>
+          <li><strong>Personal</strong> — style guides, frameworks, achievements</li>
+          <li><strong>Operations Log</strong> — auto-maintained continuity ledger</li>
+        </ul>
+      </div>
+      <div class="file-tree">
+<span class="dir">Context/</span>
+├── _index.md          <span class="comment"># master TOC</span>
+├── log.md             <span class="comment"># ops log</span>
+├── <span class="dir">Organizational/</span>
+│   └── goals.md
+├── <span class="dir">Products/</span>
+│   └── <span class="dir">your-product/</span>
+│       ├── overview.md
+│       └── <span class="dir">Feature-Specs/</span>
+└── <span class="dir">Personal/</span>
+    ├── <span class="dir">Profile/</span>
+    ├── <span class="dir">Style/</span>
+    └── <span class="dir">Frameworks/</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- Slide 5: Layer 2 - Work in Progress -->
+  <section class="slide" data-slide="5">
+    <p class="section-num">LAYER 02 — ACTIVE WORKSPACE</p>
+    <h1>Where the work <span class="blue">actually happens.</span></h1>
+    <div class="layer-grid">
+      <div>
+        <p class="lead">Every draft, meeting note, prototype, and ticket lives here while it's in motion. Stable artifacts graduate to Context/ — the rest stays fluid.</p>
+        <ul class="bullets" style="margin-top: 1.5rem">
+          <li>Drafts and brainstorms</li>
+          <li>Meeting transcripts and notes</li>
+          <li>Jira ticket drafts before filing</li>
+          <li>Working prototypes (HTML, scripts)</li>
+          <li>Anything that isn't ready to be canon</li>
+        </ul>
+      </div>
+      <div class="file-tree">
+<span class="dir">Work-in-Progress/</span>
+├── <span class="dir">meeting-notes/</span>
+│   ├── api-review-2026-05-01.md
+│   └── customer-sync-2026-05-03.md
+├── jira-ticket-retry-logic.md
+├── <span class="dir">feature-spec-rollback/</span>
+│   ├── draft-v1.md
+│   └── prototype.html
+├── q2-status-update.md
+└── stakeholder-email.md
+      </div>
+    </div>
+  </section>
+
+  <!-- Slide 6: Layer 3 - Skills -->
+  <section class="slide" data-slide="6">
+    <p class="section-num">LAYER 03 — AUTOMATION</p>
+    <h1>Workflows you run with <span class="green">one sentence.</span></h1>
+    <div class="layer-grid">
+      <div>
+        <p class="lead">Skills are end-to-end workflows the AI executes for you. Each one is a multi-phase recipe: load context, generate, save, review, enrich.</p>
+        <ul class="bullets" style="margin-top: 1.5rem">
+          <li><strong>Meeting notes</strong> — transcript → notes → context update</li>
+          <li><strong>Jira ticket</strong> — prompt → formatted ticket in your style</li>
+          <li><strong>Feature spec</strong> — idea → full spec following template</li>
+          <li><strong>Context enhancer</strong> — extract & enrich the knowledge base</li>
+          <li><strong>Visual design</strong> — concept → brand-compliant image prompt</li>
+        </ul>
+      </div>
+      <div class="file-tree">
+<span class="dir">.cursor/skills/</span>
+├── <span class="dir">meeting-notes/</span>
+│   └── SKILL.md
+├── <span class="dir">jira-ticket/</span>
+│   └── SKILL.md
+├── <span class="dir">feature-spec/</span>
+│   └── SKILL.md
+├── <span class="dir">context-enhancer/</span>
+│   └── SKILL.md
+└── <span class="dir">visual-design/</span>
+    └── SKILL.md
+      </div>
+    </div>
+  </section>
+
+  <!-- Slide 7: The loop -->
+  <section class="slide" data-slide="7">
+    <span class="eyebrow">The Workflow Loop</span>
+    <h1>Talk. Generate. <span class="accent">Compound.</span></h1>
+    <p class="lead">Every interaction makes the next one better. The system isn't static — it grows with every meeting, decision, and spec.</p>
+    <div class="loop">
+      <div class="loop-step">
+        <div class="step-num">01</div>
+        <h3>You talk</h3>
+        <p>"Write a feature spec for rollback."</p>
+      </div>
+      <div class="loop-step">
+        <div class="step-num">02</div>
+        <h3>AI does</h3>
+        <p>Reads your context, glossary, existing specs. Produces a draft.</p>
+      </div>
+      <div class="loop-step">
+        <div class="step-num">03</div>
+        <h3>You refine</h3>
+        <p>Edit, approve, iterate — all in chat.</p>
+      </div>
+      <div class="loop-step">
+        <div class="step-num">04</div>
+        <h3>It compounds</h3>
+        <p>Output saved. Knowledge base enriched. Next spec is faster.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- Slide 8: Why it works -->
+  <section class="slide" data-slide="8">
+    <span class="eyebrow">Why It Works</span>
+    <h1>Style is <span class="yellow">encoded,</span> not repeated.</h1>
+    <div class="layer-grid">
+      <div>
+        <ul class="bullets">
+          <li><strong>One context, infinite outputs.</strong> Same product knowledge generates specs, status updates, emails, presentations.</li>
+          <li><strong>Your voice, automatically.</strong> Style guides for Jira, email, Slack, meetings, visuals — baked into every output.</li>
+          <li><strong>Connected tooling.</strong> Direct creation of Jira tickets, Confluence pages, Slack messages — without app-switching.</li>
+          <li><strong>Versioned & portable.</strong> It's just Git. Clone it, fork it, share it.</li>
+        </ul>
+      </div>
+      <div>
+        <p class="lead" style="font-style: italic; border-left: 3px solid var(--accent); padding-left: 1.5rem; color: var(--text);">
+          "The compounding effect is massive. Every spec I write makes the next one faster. The AI gets more useful the more I use it."
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <!-- Slide 9: The analogy -->
+  <section class="slide" data-slide="9">
+    <div class="closing">
+      <span class="eyebrow">The Difference</span>
+      <h1>It's the difference between<br/>a <span class="pink">new intern every day</span><br/>and a <span class="green">senior chief of staff</span><br/>who's been with you a year.</h1>
+      <p class="lead" style="margin: 2rem auto 0;">Same tools. Same AI. Radically different outcomes — because of what the system remembers.</p>
+    </div>
+  </section>
+
+  <!-- Slide 10: CTA -->
+  <section class="slide" data-slide="10">
+    <div class="closing">
+      <span class="eyebrow">Try It</span>
+      <h1>Get the <span class="gradient">template.</span></h1>
+      <p class="lead" style="margin: 0 auto;">A clean, scaffolded version with the structure, instructions, style guides, and skills — ready to fill with your own context.</p>
+      <div style="margin-top: 3rem; display: flex; gap: 1rem; justify-content: center; flex-wrap: wrap;">
+        <code style="font-family: var(--mono); background: var(--surface); border: 1px solid var(--border); padding: 14px 20px; border-radius: 10px; font-size: .95rem; color: var(--text);">git clone pm-cos-template</code>
+        <code style="font-family: var(--mono); background: var(--surface); border: 1px solid var(--border); padding: 14px 20px; border-radius: 10px; font-size: .95rem; color: var(--accent-bright);">"How do I get started?"</code>
+      </div>
+      <p class="signature">— a 30-minute setup. infinite leverage.</p>
+    </div>
+  </section>
+
+</div>
+
+<!-- Hint -->
+<div class="hint">← → or SPACE</div>
+
+<!-- Navigation -->
+<div class="nav">
+  <button id="prev" aria-label="Previous">←</button>
+  <div class="counter"><span id="current">1</span> / <span id="total">10</span></div>
+  <button id="next" aria-label="Next">→</button>
+  <div class="dots" id="dots"></div>
+</div>
+
+<script>
+  const slides = document.querySelectorAll('.slide');
+  const total = slides.length;
+  const counter = document.getElementById('current');
+  const dotsContainer = document.getElementById('dots');
+  document.getElementById('total').textContent = total;
+  let current = 0;
+
+  // Build dots
+  for (let i = 0; i < total; i++) {
+    const dot = document.createElement('div');
+    dot.className = 'dot' + (i === 0 ? ' active' : '');
+    dot.addEventListener('click', () => goTo(i));
+    dotsContainer.appendChild(dot);
+  }
+  const dots = document.querySelectorAll('.dot');
+
+  function goTo(idx) {
+    if (idx < 0 || idx >= total) return;
+    slides[current].classList.remove('active');
+    if (idx < current) slides[current].classList.add('prev');
+    else slides[current].classList.remove('prev');
+    current = idx;
+    slides[current].classList.add('active');
+    slides[current].classList.remove('prev');
+    counter.textContent = current + 1;
+    dots.forEach((d, i) => d.classList.toggle('active', i === current));
+  }
+
+  function next() { goTo(Math.min(current + 1, total - 1)); }
+  function prev() { goTo(Math.max(current - 1, 0)); }
+
+  document.getElementById('next').addEventListener('click', next);
+  document.getElementById('prev').addEventListener('click', prev);
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'PageDown') {
+      e.preventDefault();
+      next();
+    } else if (e.key === 'ArrowLeft' || e.key === 'PageUp') {
+      e.preventDefault();
+      prev();
+    } else if (e.key === 'Home') {
+      goTo(0);
+    } else if (e.key === 'End') {
+      goTo(total - 1);
+    }
+  });
+
+  // Touch/swipe
+  let touchStartX = 0;
+  document.addEventListener('touchstart', (e) => { touchStartX = e.changedTouches[0].screenX; });
+  document.addEventListener('touchend', (e) => {
+    const diff = e.changedTouches[0].screenX - touchStartX;
+    if (Math.abs(diff) > 50) diff < 0 ? next() : prev();
+  });
+</script>
+
+</body>
+</html>
